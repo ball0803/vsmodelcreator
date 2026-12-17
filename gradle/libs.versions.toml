@@ -1,0 +1,103 @@
+# Version catalog — single source of truth for dependency + plugin versions.
+# Why: Gradle's typed `libs.*` accessors beat scattered string versions in each
+# build script — one place to bump, compile-checked references.
+[versions]
+kotlin = "2.4.20"
+composeMultiplatform = "1.11.1"
+ktlint = "14.2.0"
+# The ktlint ENGINE the plugin above runs, pinned rather than left to the plugin's default (an older 1.5.0):
+# gradle/ktlint-rules compiles VSModelCreator's own rule set against this engine's API, so the API it builds against
+# and the engine that loads it must be the same release.  1.x is the ceiling for now: 2.x publishes under
+# the io.github.ktlint.core group, and the plugin only loads com.pinterest.ktlint.
+ktlintEngine = "1.8.0"
+# The SLF4J the ktlint engine logs through.  The engine's CLI jar bundles a binding, but the bare engine the
+# rule set's tests drive does not, and its logger fails to initialize without one.
+slf4j = "2.0.17"
+lwjgl = "3.4.2"
+kotlinxSerialization = "1.11.0"
+# okio — the de-facto multiplatform filesystem (Kotlin stdlib has no common File). Backs :storage's
+# file IO with one API, and FakeFileSystem makes :settings testable with no disk.
+okio = "3.17.0"
+# kotlinx-coroutines — for :settings' change-event SharedFlow (the reactive spine the UI wants) and for
+# the file watcher in :storage.
+kotlinxCoroutines = "1.11.0"
+# atomicfu — the common lock :storage's writes go under (the stdlib has none outside the JVM).  Pinned to
+# the version the Compose runtime already puts on the desktop classpath, so declaring it adds no second copy.
+atomicfu = "0.28.0"
+# kotlinx-datetime — the capture timestamps the screenshot path needs. The Kotlin stdlib has a common
+# Clock but no time ZONE, and a screenshot's name is local time, so this is the smallest thing that closes
+# the gap without reintroducing an expect/actual.
+kotlinxDatetime = "0.8.0"
+# FileKit — multiplatform native file pickers, replacing the Java app's Swing FileDialog and its SWT
+# FileDialog. See module/storage.
+filekit = "0.14.2"
+# JNA — desktop-only FFI for small Win32 calls. Already on the desktop runtime classpath transitively
+# (FileKit's native dialogs use it); pinned to FileKit's version and declared explicitly so :desktop can
+# compile against it without a resolution bump.
+jna = "5.19.1"
+
+[libraries]
+# --- LWJGL (desktop GPU): managed via the BOM so module versions stay aligned. :render only. ---
+lwjgl-bom = { module = "org.lwjgl:lwjgl-bom", version.ref = "lwjgl" }
+lwjgl-core = { module = "org.lwjgl:lwjgl" }
+lwjgl-opengl = { module = "org.lwjgl:lwjgl-opengl" }
+# GLFW: a hidden-window GL context — the desktop app's offscreen viewport renderer creates its context
+# through it, and the :render GPU tests create theirs the same way.
+lwjgl-glfw = { module = "org.lwjgl:lwjgl-glfw" }
+# STB: the image loader the viewport reads a texture's pixels through, so a PNG never goes near AWT.
+lwjgl-stb = { module = "org.lwjgl:lwjgl-stb" }
+
+# Compose Multiplatform artifacts as direct coordinates. The `compose.*` Gradle-plugin aliases
+# (compose.runtime, compose.ui, …) were deprecated in CMP 1.10/1.11 — the warning literally says
+# "Specify dependency directly". Kebab names map to nested accessors, so the call sites read
+# identically: `libs.compose.runtime`, `libs.compose.components.resources`, etc.
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+# Compose UI testing. The UV editor resolves drag-versus-commit from one raw pointer stream, which
+# no unit test over pure functions can cover - only a real composition with real pointer input can.
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
+compose-ui-test-junit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "composeMultiplatform" }
+compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
+
+# kotlinx-serialization — the model document format is JSON, and this replaces the Java app's Gson.
+kotlinxSerializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+# okio's in-memory FileSystem for tests — :settings unit tests run with no real disk.
+okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem", version.ref = "okio" }
+kotlinxCoroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
+kotlinxDatetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
+kotlinxCoroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+# FileKit dialogs — open/save pickers (FileKit.openFilePicker/openFileSaver) plus the PlatformFile type
+# the FilePicker contract returns. Pulls filekit-core transitively.
+filekitDialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
+# JNA — small Win32 FFI from :desktop. See the version note above.
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+
+# The Kotlin Gradle Plugin as a LIBRARY coordinate, not a plugin marker: gradle/build-logic's
+# convention plugins CONFIGURE KMP (KotlinMultiplatformExtension, the source-set hierarchy DSL) rather
+# than applying it, so they need its API on their compile classpath. Same `kotlin` version ref the
+# modules apply, so what build-logic compiles against and what the modules get can never drift.
+kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+
+# ktlint's rule API, for VSModelCreator's own rule set in gradle/ktlint-rules: the core (Rule, the AST helpers), the
+# CLI's rule set provider contract, and, for its tests, the engine they drive the rules through and the
+# standard rules a test runs beside them.
+ktlintRuleEngineCore = { module = "com.pinterest.ktlint:ktlint-rule-engine-core", version.ref = "ktlintEngine" }
+ktlintCliRulesetCore = { module = "com.pinterest.ktlint:ktlint-cli-ruleset-core", version.ref = "ktlintEngine" }
+ktlintRuleEngine = { module = "com.pinterest.ktlint:ktlint-rule-engine", version.ref = "ktlintEngine" }
+ktlintRulesetStandard = { module = "com.pinterest.ktlint:ktlint-ruleset-standard", version.ref = "ktlintEngine" }
+slf4jNop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
+
+[plugins]
+kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+# Plain Kotlin/JVM, for gradle/ktlint-rules only: a ktlint rule set is a JVM jar the engine loads, never a
+# multiplatform library.
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+# Since Kotlin 2.0 the Compose compiler ships as a Kotlin Gradle plugin, version-locked
+# to Kotlin itself (replaces the old standalone composeCompiler version matrix).
+composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

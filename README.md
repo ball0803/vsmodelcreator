@@ -13,11 +13,26 @@ Current featureset:
 
 <hr>
 
-First launch guide for developers:
-- Setup Eclipse and open it
-- Import VSMC via File -> Import -> Git
-- Click on project name and open Build Path -> Configure Build Path
-  - Check Java library is Java 8
-  - Add JARs from libs folder and natives/\<os\>/swt.jar
-- Mark assets folder as source folder (Build Path -> Use as Source folder)
-- Click on project name and Run As -> Java Application
+## Development
+
+VSModelCreator is a Kotlin Multiplatform project (Compose Multiplatform desktop + JVM CLI), built with Gradle.
+
+### Prerequisites
+
+- JDK 21 with `javac` (for example `/usr/lib/jvm/java-21-openjdk`)
+
+### Build and run
+
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
+
+./gradlew ktlintFormat          # format first
+./gradlew build                 # run all checks; read the VERDICT line
+./run.sh                        # launch the editor (sets JAVA_HOME, forwards flags)
+./gradlew :desktop:run          # equivalent direct Gradle launch
+./gradlew :cli:run --args="help" # diagnostic CLI (inspect/validate/mesh/textures/diff)
+```
+
+Read the `VERDICT:` line from the build output for the final result. The design record lives in `lat.md/`.
+
+The desktop entry point supports the original command-line flags: `-s <shapePath>`, `-t <texturePath>` (both persisted in the settings) and `-f <modelFile>` (opens that document).

@@ -1,0 +1,22 @@
+{
+  "showGrid": true,
+  "uvRotateRename": true,
+  "roundUVMode": true,
+  "saveDisabledFaces": true,
+  "uvShowNames": true,
+  "darkMode": false,
+  "noTexScale": 2.0,
+  "autoreloadTexture": true,
+  "repositionWhenReparented": true,
+  "elementTreeHeight": 240,
+  "texturePath": ".",
+  "shapePath": ".",
+  "filePath": ".",
+  "colorPath": null,
+  "showShade": true,
+  "unlockAngles": false,
+  "texScale": 2.0,
+  "rightBarWidth": 215,
+  "imgurClientId": null,
+  "workspaceLayout": null
+}

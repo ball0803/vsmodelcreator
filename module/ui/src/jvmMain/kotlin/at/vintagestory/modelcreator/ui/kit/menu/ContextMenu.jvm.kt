@@ -1,0 +1,44 @@
+package at.vintagestory.modelcreator.ui.kit.menu
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
+
+/**
+ * Desktop context-menu trigger: a secondary (right) mouse-button press, consumed so it does not also
+ * reach the content beneath.
+ *
+ * An already-consumed press is skipped, so a nested context menu wins over an enclosing one: the inner
+ * area consumes the press in the main pass before the outer area sees it (a row's menu suppresses the
+ * whole panel's area menu).
+ *
+ * @param Function onContextMenu Called with the press point in local coordinates.
+ * @return Modifier The modifier with the secondary-click detector attached.
+ */
+internal actual fun Modifier.contextMenuGesture(onContextMenu: (IntOffset) -> Unit): Modifier =
+	secondaryClickGesture(PointerEventPass.Main, onContextMenu)
+
+/**
+ * A secondary-press detector on [pass], reporting the press point and consuming it.
+ *
+ * @param PointerEventPass pass The pointer pass to watch.
+ * @param Function onContextMenu Called with the press point in local coordinates.
+ * @return Modifier The modifier with the detector attached.
+ */
+private fun Modifier.secondaryClickGesture(pass: PointerEventPass, onContextMenu: (IntOffset) -> Unit): Modifier =
+	this.pointerInput(pass) {
+		awaitPointerEventScope {
+			while (true) {
+				val event = awaitPointerEvent(pass)
+				val change = event.changes.first()
+
+				if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed && !change.isConsumed) {
+					change.consume()
+					onContextMenu(change.position.toIntOffset())
+				}
+			}
+		}
+	}
